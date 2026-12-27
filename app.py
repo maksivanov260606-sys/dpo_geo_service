@@ -291,7 +291,7 @@ with map_col:  # Наполняем левую колонку.
         tooltip_fields = ["index_score"] + feature_names  # Поля подсказки при наведении.
         tooltip_aliases = ["Индекс (общий):"] + [f"{escape(name)}:" for name in feature_names]  # Экранируем подписи пользовательских слоёв перед показом.
 
-                if min_val < max_val:  # Легенда нужна, когда значения различаются.
+        if min_val < max_val:  # Легенда нужна, когда значения различаются.
             colormap.add_to(m)  # Показываем легенду при разных значениях индекса.
 
         with control_col:  # Показываем управление отбором в правой панели.
