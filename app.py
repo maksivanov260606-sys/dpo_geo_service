@@ -319,6 +319,17 @@ with map_col:  # Наполняем левую колонку.
         west, south, east, north = results_geo.total_bounds  # Получаем границы гексагонального слоя.
         m.fit_bounds([[south, west], [north, east]], padding=(30, 30), max_zoom=15)  # Подбираем масштаб под результат и оставляем поля по краям.
 
+    st_folium(  # Встраиваем собранную карту в Streamlit.
+        m,  # Передаём карту Folium.
+        use_container_width=True,  # Карта занимает всю доступную ширину колонки.
+        height=740,  # Высота карты в пикселях.
+        key="map",  # Ключ для доступа к событиям компонента.
+        center=None if has_results else st.session_state.map_center,  # Без результата восстанавливаем сохранённый центр.
+        zoom=None if has_results else st.session_state.map_zoom,  # Без результата восстанавливаем сохранённый масштаб.
+        returned_objects=["all_drawings", "center", "zoom"],  # Читаем только события, связанные с областью и видом карты.
+        on_change=save_map_selection,  # Передаём события в обработчик выбора области.
+    )
+
 with control_col:  # Размещаем состояние расчёта в правой колонке.
     if has_results:  # Показываем сводку при наличии результата.
         scores = results_geo["index_score"]  # Берём итоговый индекс по всем ячейкам.
