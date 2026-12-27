@@ -291,57 +291,33 @@ with map_col:  # Наполняем левую колонку.
         tooltip_fields = ["index_score"] + feature_names  # Поля подсказки при наведении.
         tooltip_aliases = ["Индекс (общий):"] + [f"{escape(name)}:" for name in feature_names]  # Экранируем подписи пользовательских слоёв перед показом.
 
-        folium.GeoJson(  # Слой с результатами анализа.
-            results_json,  # Используем тот же GeoJSON, что и при экспорте.
-            name="Результаты (общий индекс)",  # Подпись в переключателе слоёв.
-            style_function=style_function,  # Передаём правило окраски каждой ячейки.
-            tooltip=GeoJsonTooltip(  # Подключаем всплывающую подсказку Folium.
-                fields=tooltip_fields,  # Перечисляем свойства ячейки для показа.
-                aliases=tooltip_aliases,  # Передаём подписи к этим свойствам.
-                localize=True,           # Локализация чисел
-                sticky=True,             # Подсказка следует за курсором
-            ),
-            show=True,  # Слой результатов виден сразу после расчёта.
-        ).add_to(m)  # Добавляем слой H3 к базовой карте.
-
-        if min_val < max_val:  # Легенда нужна, когда значения различаются.
+                if min_val < max_val:  # Легенда нужна, когда значения различаются.
             colormap.add_to(m)  # Показываем легенду при разных значениях индекса.
 
-        folium.LayerControl().add_to(m)  # Переключатель слоёв.
         with control_col:  # Показываем управление отбором в правой панели.
             threshold = st.slider(  # Создаём ползунок порога.
-        "Порог индекса",  # Подпись элемента на странице.
-        min_value=-1.0,  # Нижняя граница ползунка.
-        max_value=1.0,  # Верхняя граница ползунка.
-        value=0.3,  # Выберите начальный порог и объясните его.
-        step=0.05,  # Шаг изменения порога.
-        key="low_index_threshold",  # Уникальный ключ ползунка.
-    )
-    low_cells = results_geo.loc[results_geo["index_score"] < threshold]  # Отберите строки results_geo, где index_score строго меньше threshold.
-    low_count = len(low_cells)  # Посчитайте строки отобранной таблицы.
-    st.caption(f"Ниже порога: {low_count} из {len(results_geo)}")  # Показываем размер отбора.
+                "Порог индекса",  # Подпись элемента на странице.
+                min_value=-1.0,  # Нижняя граница ползунка.
+                max_value=1.0,  # Верхняя граница ползунка.
+                value=0.3,  # Начальный порог.
+                step=0.05,  # Шаг изменения порога.
+                key="low_index_threshold",  # Уникальный ключ ползунка.
+            )
+            low_cells = results_geo.loc[results_geo["index_score"] < threshold]  # Строки, где index_score строго меньше threshold.
+            low_count = len(low_cells)  # Число отобранных строк.
+            st.caption(f"Ниже порога: {low_count} из {len(results_geo)}")  # Показываем размер отбора.
 
-    if not low_cells.empty:  # Добавляем слой при наличии отобранных ячеек.
-    folium.GeoJson(  # Создаём слой выделенных контуров.
-        low_cells.to_json(),  # Передаём геометрию только отобранных ячеек.
-        name="Ячейки ниже порога",  # Название в переключателе карты.
-        style_function=lambda _: {"color": "#253b80", "weight": 4, "fill": False},  # Синий контур без заливки.
-        interactive=False,  # Сохраняем подсказки основного слоя.
-    ).add_to(m)  # Добавляем контуры на карту.
+        if not low_cells.empty:  # Добавляем слой при наличии отобранных ячеек.
+            folium.GeoJson(  # Создаём слой выделенных контуров.
+                low_cells.to_json(),  # Передаём геометрию только отобранных ячеек.
+                name="Ячейки ниже порога",  # Название в переключателе карты.
+                style_function=lambda _: {"color": "#253b80", "weight": 4, "fill": False},  # Синий контур без заливки.
+                interactive=False,  # Сохраняем подсказки основного слоя.
+            ).add_to(m)  # Добавляем контуры на карту.
+
+        folium.LayerControl().add_to(m)  # Переключатель слоёв.
         west, south, east, north = results_geo.total_bounds  # Получаем границы гексагонального слоя.
         m.fit_bounds([[south, west], [north, east]], padding=(30, 30), max_zoom=15)  # Подбираем масштаб под результат и оставляем поля по краям.
-
-    st_folium(  # Встраиваем собранную карту в Streamlit.
-        m,  # Передаём карту Folium.
-        use_container_width=True,  # Карта занимает всю доступную ширину колонки.
-        height=740,  # Высота карты в пикселях.
-        key="map",  # Ключ для доступа к событиям компонента.
-        center=None if has_results else st.session_state.map_center,  # Без результата восстанавливаем сохранённый центр.
-        zoom=None if has_results else st.session_state.map_zoom,  # Без результата восстанавливаем сохранённый масштаб.
-        returned_objects=["all_drawings", "center", "zoom"],  # Читаем только события, связанные с областью и видом карты.
-        on_change=save_map_selection,  # Передаём события в обработчик выбора области.
-    )
-
 
 with control_col:  # Размещаем состояние расчёта в правой колонке.
     if has_results:  # Показываем сводку при наличии результата.
