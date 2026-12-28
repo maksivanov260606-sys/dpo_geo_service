@@ -291,6 +291,19 @@ with map_col:  # Наполняем левую колонку.
         tooltip_fields = ["index_score"] + feature_names  # Поля подсказки при наведении.
         tooltip_aliases = ["Индекс (общий):"] + [f"{escape(name)}:" for name in feature_names]  # Экранируем подписи пользовательских слоёв перед показом.
 
+        folium.GeoJson(  # Слой с результатами анализа.
+            results_json,  # Используем тот же GeoJSON, что и при экспорте.
+            name="Результаты (общий индекс)",  # Подпись в переключателе слоёв.
+            style_function=style_function,  # Передаём правило окраски каждой ячейки.
+            tooltip=GeoJsonTooltip(  # Подключаем всплывающую подсказку Folium.
+                fields=tooltip_fields,  # Перечисляем свойства ячейки для показа.
+                aliases=tooltip_aliases,  # Передаём подписи к этим свойствам.
+                localize=True,  # Локализация чисел.
+                sticky=True,  # Подсказка следует за курсором.
+            ),
+            show=True,  # Слой результатов виден сразу после расчёта.
+        ).add_to(m)  # Добавляем слой H3 к базовой карте.
+
         if min_val < max_val:  # Легенда нужна, когда значения различаются.
             colormap.add_to(m)  # Показываем легенду при разных значениях индекса.
 
